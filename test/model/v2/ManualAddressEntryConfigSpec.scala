@@ -18,6 +18,7 @@ package model.v2
 
 import com.codahale.metrics.SharedMetricRegistries
 import model.v2.ManualAddressEntryConfig
+import model.v2.ManualAddressEntryConfig.reads
 import org.scalatest.matchers.must.Matchers
 import org.scalatest.wordspec.AnyWordSpecLike
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
@@ -37,12 +38,22 @@ class ManualAddressEntryConfigSpec extends AnyWordSpecLike with Matchers with Gu
     "deserializing from JSON" should {
 
       "fail to read if a value is smaller than the minimum allowed (35)" in {
+        given Reads[ManualAddressEntryConfig] = reads
         Json.fromJson[ManualAddressEntryConfig](Json.obj(
-          "line1MaxLength" -> 34,
+          "line1MaxLength" -> 26,
           "line2MaxLength" -> 60,
           "line3MaxLength" -> 70,
           "townMaxLength" -> 80
         )) mustBe JsError(JsPath \ "line1MaxLength", JsonValidationError("error.min", 35))
+      }
+
+      "fail to read if a value is smaller than the minimum allowed (27) for legacy reads" in {
+        Json.fromJson[ManualAddressEntryConfig](Json.obj(
+          "line1MaxLength" -> 26,
+          "line2MaxLength" -> 60,
+          "line3MaxLength" -> 70,
+          "townMaxLength" -> 80
+        )) mustBe JsError(JsPath \ "line1MaxLength", JsonValidationError("error.min", 27))
       }
 
       "fail to read if a value is greater than the max allowed (255)" in {

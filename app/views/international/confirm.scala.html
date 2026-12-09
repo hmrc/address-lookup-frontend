@@ -28,7 +28,8 @@
         select: GovukSelect,
         page: Layout
 )
-@(id: String, journeyData: JourneyDataV2, selectedAddress: Option[ConfirmableAddress], isWelsh: Boolean = false, isUKMode: Boolean = true)(implicit request: Request[?], messages: Messages, appConfig: FrontendAppConfig)
+
+@(id: String, journeyData: JourneyDataV2, selectedAddress: Option[ConfirmableAddress], isWelsh: Boolean = false, isUKMode: Boolean = true, normalised: Boolean = false)(implicit request: Request[?], messages: Messages, appConfig: FrontendAppConfig)
 
 @resolvedConf = @{
     journeyData.resolveConfigV2(appConfig)
@@ -49,7 +50,7 @@
 
     @if(selectedAddress.isDefined) {
         @form(controllers.routes.InternationalAddressLookupController.handleConfirm(id)) {
-            @if(resolvedConf.options.confirmPageConfig.showSubHeadingAndInfo) {
+            @if(resolvedConf.options.confirmPageConfig.showSubHeadingAndInfo || normalised) {
                 <h2 class="govuk-heading-m" id="infoSubheading">@{internationalMessage("confirmPage.infoSubheading")}</h2>
                 <p class="govuk-body govuk-!-margin-bottom-6" id="infoMessage">@Html(internationalMessage("confirmPage.infoMessage"))</p>
             }

@@ -35,13 +35,35 @@ object ManualAddressEntryConfig {
   val defaultMax: Int = 255
   private val minLength: Int = 35
 
-  val constraints: Reads[Int] = min(minLength) ~> max(defaultMax)
+  private val constraints: Reads[Int] = min(minLength) ~> max(defaultMax)
 
-  implicit val reads: Reads[ManualAddressEntryConfig] = (
+  val reads: Reads[ManualAddressEntryConfig] = (
     (__ \ "line1MaxLength").readWithDefault[Int](defaultMax)(constraints) and
       (__ \ "line2MaxLength").readWithDefault[Int](defaultMax)(constraints) and
       (__ \ "line3MaxLength").readWithDefault[Int](defaultMax)(constraints) and
       (__ \ "townMaxLength").readWithDefault[Int](defaultMax)(constraints) and
+      (__ \ "mandatoryFields").readNullable[MandatoryFieldsConfigModel] and
+      (__ \ "maxLengthErrorMessages").readNullable[MaxLengthErrorMessages] and
+      (__ \ "showOrganisationName").readWithDefault[Boolean](true)
+    )(ManualAddressEntryConfig.apply _)
+
+  def isLegacy(config: ManualAddressEntryConfig): Boolean =
+    config.line1MaxLength < minLength ||
+      config.line2MaxLength < minLength ||
+      config.line3MaxLength < minLength ||
+      config.townMaxLength < minLength
+
+  private val legacyMinimumValueOfMaxLengthConfig: Int = 27
+  private val legacyMinimumValueOfMaxLengthConfigForTown: Int = 18
+
+  private val legacyConstraints: Reads[Int] = min(legacyMinimumValueOfMaxLengthConfig) ~> max(defaultMax)
+  private val legacyTownConstraints: Reads[Int] = min(legacyMinimumValueOfMaxLengthConfigForTown) ~> max(defaultMax)
+
+  implicit val legacyReads: Reads[ManualAddressEntryConfig] = (
+    (__ \ "line1MaxLength").readWithDefault[Int](defaultMax)(legacyConstraints) and
+      (__ \ "line2MaxLength").readWithDefault[Int](defaultMax)(legacyConstraints) and
+      (__ \ "line3MaxLength").readWithDefault[Int](defaultMax)(legacyConstraints) and
+      (__ \ "townMaxLength").readWithDefault[Int](defaultMax)(legacyTownConstraints) and
       (__ \ "mandatoryFields").readNullable[MandatoryFieldsConfigModel] and
       (__ \ "maxLengthErrorMessages").readNullable[MaxLengthErrorMessages] and
       (__ \ "showOrganisationName").readWithDefault[Boolean](true)

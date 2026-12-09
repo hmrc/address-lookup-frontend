@@ -5,3 +5,6 @@ GET         /v2/confirmed        @controllers.api.ApiController.confirmedV2
 # Re-introduced as some consumers were still using non-v2
 POST        /init                @controllers.api.ApiController.initWithConfigV2
 GET         /confirmed           @controllers.api.ApiController.confirmedV2
+
+# Legacy support for non-standard address formats for allowlisted services
+POST        /legacy/init             @controllers.api.ApiController.initWithLegacyConfigV2

@@ -19,16 +19,16 @@ package controllers
 import com.codahale.metrics.SharedMetricRegistries
 import controllers.api.ApiController
 import itutil.IntegrationSpecBase
-import itutil.config.IntegrationTestConstants._
-import model._
-import model.v2._
+import itutil.config.IntegrationTestConstants.*
+import model.*
+import model.v2.*
 import play.api.http.HeaderNames
-import play.api.http.Status._
+import play.api.http.Status.*
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
 import play.api.{Application, Environment, Mode}
-import services.{IdGenerationService, JourneyDataV2Cache}
+import services.{IdGenerationService, JourneyDataV2Cache, JourneyDataV2Repository}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import java.util.UUID
@@ -36,7 +36,9 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import play.api.libs.ws.writeableOf_JsValue
 
 class ApiControllerV2ISpec extends IntegrationSpecBase {
-  val cache = app.injector.instanceOf[JourneyDataV2Cache]
+  val cache: JourneyDataV2Cache = app.injector.instanceOf[JourneyDataV2Cache]
+  val db: JourneyDataV2Repository = app.injector.instanceOf[JourneyDataV2Repository]
+
   implicit val hc: HeaderCarrier = HeaderCarrier()
 
   val testJourneyFromConfig = JourneyDataV2(
@@ -117,6 +119,60 @@ class ApiControllerV2ISpec extends IntegrationSpecBase {
 
   lazy val addressLookupEndpoint = app.injector.instanceOf[ApiController].addressLookupEndpoint
 
+  "/api/legacy/init" when {
+    "provided with JourneyDataV2 Json that includes the ManualAddressEntryConfig options" should {
+      "return BAD_REQUEST with manual config below legacy minimums" in {
+        await(db.deleteEntity(MockIdGenerationService.uuid))
+        val v2Model = JourneyDataV2(
+          config = JourneyConfigV2(
+            version = testApiVersion,
+            options = JourneyOptions(continueUrl = testContinueUrl, manualAddressEntryConfig = Some(
+              ManualAddressEntryConfig(
+                line1MaxLength = 26,
+                line2MaxLength = 26,
+                line3MaxLength = 26,
+                townMaxLength = 17
+              )
+            ))
+          )
+        )
+
+        val res = await(buildClientAPI("legacy/init")
+          .withHttpHeaders(HeaderNames.COOKIE -> sessionCookieWithCSRF, "Csrf-Token" -> "nocheck")
+          .post(Json.toJson(v2Model.config)))
+
+        res.status.shouldBe(BAD_REQUEST)
+        res.header(HeaderNames.LOCATION) shouldBe None
+
+        await(cache.getV2(MockIdGenerationService.uuid)).shouldBe(None)
+      }
+      "return ACCEPTED with legacy minimums" in {
+        val v2Model = JourneyDataV2(
+          config = JourneyConfigV2(
+            version = testApiVersion,
+            options = JourneyOptions(continueUrl = testContinueUrl, manualAddressEntryConfig = Some(
+              ManualAddressEntryConfig(
+                line1MaxLength = 27,
+                line2MaxLength = 27,
+                line3MaxLength = 27,
+                townMaxLength = 18
+              )
+            ))
+          )
+        )
+
+        val res = await(buildClientAPI("legacy/init")
+          .withHttpHeaders(HeaderNames.COOKIE -> sessionCookieWithCSRF, "Csrf-Token" -> "nocheck")
+          .post(Json.toJson(v2Model.config)))
+
+        res.status.shouldBe(ACCEPTED)
+        res.header(HeaderNames.LOCATION).should(contain(s"$addressLookupEndpoint/lookup-address/newJourney/begin"))
+
+        await(cache.getV2(MockIdGenerationService.uuid)).shouldBe(Some(v2Model))
+      }
+    }
+  }
+
   "/api/v2/init" when {
     "provided with valid JourneyDataV2 Json" should {
       "return ACCEPTED with a url in the Location header" in {
@@ -149,6 +205,30 @@ class ApiControllerV2ISpec extends IntegrationSpecBase {
                 line2MaxLength = 60,
                 line3MaxLength = 70,
                 townMaxLength = 80
+              )
+            ))
+          )
+        )
+
+        val res = await(buildClientAPI("v2/init")
+          .withHttpHeaders(HeaderNames.COOKIE -> sessionCookieWithCSRF, "Csrf-Token" -> "nocheck")
+          .post(Json.toJson(v2Model.config)))
+
+        res.status.shouldBe(ACCEPTED)
+        res.header(HeaderNames.LOCATION).should(contain(s"$addressLookupEndpoint/lookup-address/newJourney/begin"))
+
+        await(cache.getV2(MockIdGenerationService.uuid)).shouldBe(Some(v2Model))
+      }
+      "return BAD_REQUEST with manual config below minimums" in {
+        val v2Model = JourneyDataV2(
+          config = JourneyConfigV2(
+            version = testApiVersion,
+            options = JourneyOptions(continueUrl = testContinueUrl, manualAddressEntryConfig = Some(
+              ManualAddressEntryConfig(
+                line1MaxLength = 34,
+                line2MaxLength = 34,
+                line3MaxLength = 34,
+                townMaxLength = 34
               )
             ))
           )

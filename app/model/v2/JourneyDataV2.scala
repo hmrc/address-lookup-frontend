@@ -34,7 +34,9 @@ package model.v2
 
 import config.FrontendAppConfig
 import model.{ConfirmableAddress, ProposedAddress, ResolvedJourneyConfigV2}
-import play.api.libs.json._
+import play.api.libs.json.*
+
+import java.time.Instant
 
 case class JourneyDataV2(
                           config: JourneyConfigV2,
@@ -42,15 +44,24 @@ case class JourneyDataV2(
                           selectedAddress: Option[ConfirmableAddress] = None,
                           confirmedAddress: Option[ConfirmableAddress] = None,
                           countryCode: Option[String] = None
-                        ) {
+                        ):
 
   def resolveConfigV2(appConfig: FrontendAppConfig): ResolvedJourneyConfigV2 = ResolvedJourneyConfigV2(config, appConfig)
 
-  val welshEnabled
-  : Boolean = !config.requestedVersion.contains(1) && !(config.options.disableTranslations.isDefined && (config
-    .options.disableTranslations exists (_ != false)))
-}
+  val welshEnabled: Boolean =
+    !config.requestedVersion.contains(1) &&
+      !(config.options.disableTranslations.isDefined &&
+        (config.options.disableTranslations exists (_ != false)))
 
-object JourneyDataV2 {
-  implicit val format: Format[JourneyDataV2] = Json.format[JourneyDataV2]
-}
+  lazy val selectedAddressRequiresNormalisation: Option[ConfirmableAddress] = {
+    config.options.manualAddressEntryConfig -> selectedAddress match
+      case (Some(validationConfig), Some(selectedAddress)) if ManualAddressEntryConfig.isLegacy(validationConfig) =>
+        val normalisedAddress = selectedAddress.truncateAndNormaliseAddressUsingConstraints(validationConfig)
+        val addressModified = !selectedAddress.matches(normalisedAddress)
+
+        if addressModified then Some(normalisedAddress) else None
+      case _ => None
+  }
+
+object JourneyDataV2:
+  given format: Format[JourneyDataV2] = Json.format[JourneyDataV2]

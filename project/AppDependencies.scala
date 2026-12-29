@@ -3,9 +3,9 @@ import sbt.*
 
 object AppDependencies {
 
-  private val bootstrapPlayVersion = "10.9.0"
-  private val hmrcFrontendPlayVersion = "13.16.0"
-  private val hmrcMongoPlayVersion = "2.14.0"
+  private val bootstrapPlayVersion = "10.10.0"
+  private val hmrcFrontendPlayVersion = "13.19.0"
+  private val hmrcMongoPlayVersion = "2.15.0"
   private val jacksonVersion = "3.2.2"
 
   val compile: Seq[ModuleID] = Seq(
@@ -15,7 +15,7 @@ object AppDependencies {
     "uk.gov.hmrc.mongo"       %% "hmrc-mongo-play-30"                     % hmrcMongoPlayVersion,
     "uk.gov.hmrc"             %% "play-conditional-form-mapping-play-30"  % "3.5.0",
     "com.github.tototoshi"    %% "scala-csv"                              % "2.0.0",
-    "org.jsoup"                % "jsoup"                                  % "1.23.2",
+    "org.jsoup"                % "jsoup"                                  % "1.24.1",
     "uk.gov.hmrc.objectstore" %% "object-store-client-play-30"            % "2.6.0"
   ).map(_.withSources())
 

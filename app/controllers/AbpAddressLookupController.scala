@@ -420,7 +420,7 @@ class AbpAddressLookupController @Inject()(
 
   // GET  /:id/confirm
   def confirm(id: String): Action[AnyContent] = Action.async { implicit req =>
-    withJourneyV2(id) { journeyData => {
+    withJourneyV2(id) { journeyData =>
       import LanguageLabelsForMessages.*
 
       val remoteMessagesApi = remoteMessagesApiProvider.getRemoteMessagesApi(
@@ -431,6 +431,11 @@ class AbpAddressLookupController @Inject()(
       val isWelsh = getWelshContent(journeyData)
       val isUKMode = journeyData.config.options.isUkMode
 
+      val (address, normalised) =
+        if journeyData.selectedAddressRequiresNormalisation.isDefined
+        then journeyData.selectedAddressRequiresNormalisation -> true
+        else journeyData.selectedAddress -> false
+
       journeyData.selectedAddress
         .map(
           _ =>
@@ -439,9 +444,10 @@ class AbpAddressLookupController @Inject()(
                 confirm(
                   id,
                   journeyData,
-                  journeyData.selectedAddress,
+                  address,
                   isWelsh,
-                  isUKMode
+                  isUKMode,
+                  normalised
                 )
               )
             })
@@ -449,7 +455,6 @@ class AbpAddressLookupController @Inject()(
         .getOrElse((None, requestWithWelshHeader(isWelsh) {
           Redirect(routes.AbpAddressLookupController.lookup(id))
         }))
-    }
     }
   }
 

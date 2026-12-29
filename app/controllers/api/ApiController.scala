@@ -19,10 +19,11 @@ package controllers.api
 import config.FrontendAppConfig
 import controllers.AlfController
 import forms.ALFForms
-import model.v2.{JourneyConfigV2, JourneyDataV2}
+import model.v2.{JourneyConfigV2, JourneyDataV2, ManualAddressEntryConfig}
+import model.v2.ManualAddressEntryConfig.reads
 import play.api.Logger
-import play.api.libs.json.{Json, OWrites}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.libs.json.{Json, OWrites, Reads}
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, MessagesRequest}
 import play.mvc.Http.HeaderNames
 import services.{IdGenerationService, JourneyRepository}
 import utils.RelativeOrAbsoluteWithHostnameFromAllowlist
@@ -52,23 +53,37 @@ class ApiController @Inject()(journeyRepository: JourneyRepository,
     implicit val writes: OWrites[InitFailure] = Json.writes[InitFailure]
   }
 
-  def initWithConfigV2: Action[JourneyConfigV2] = Action.async(parse.json[JourneyConfigV2]) { implicit req =>
+  def initWithLegacyConfigV2: Action[JourneyConfigV2] =
+    Action.async(parse.json[JourneyConfigV2]) { implicit req =>
+      initWithConfig
+    }
+
+  def initWithConfigV2: Action[JourneyConfigV2] =
+    given Reads[ManualAddressEntryConfig] = reads
+    Action.async(parse.json[JourneyConfigV2]) { implicit req => initWithConfig }
+
+  private def initWithConfig(using req: MessagesRequest[JourneyConfigV2]) = {
     val id = uuid
 
     val timeoutRedirectUrl = req.body.options.timeoutConfig.map(_.timeoutUrl)
     val timeoutKeepAliveUrl = req.body.options.timeoutConfig.flatMap(_.timeoutKeepAliveUrl)
     val signOutUrl = req.body.options.signOutHref
 
-    val redirectPolicyResult = timeoutRedirectUrl.map { url => Try {
-      policy.url(url)
-    }}
-    val keepAlivePolicyResult = timeoutKeepAliveUrl.map { url => Try {
-      policy.url(url)
-    }}
-    val signoutPolicyResult = signOutUrl.map { url => Try {
-      policy.url(url)
-    }}
-
+    val redirectPolicyResult = timeoutRedirectUrl.map { url =>
+      Try {
+        policy.url(url)
+      }
+    }
+    val keepAlivePolicyResult = timeoutKeepAliveUrl.map { url =>
+      Try {
+        policy.url(url)
+      }
+    }
+    val signoutPolicyResult = signOutUrl.map { url =>
+      Try {
+        policy.url(url)
+      }
+    }
     (redirectPolicyResult, keepAlivePolicyResult, signoutPolicyResult) match {
       case (Some(Failure(_)), _, _) | (_, Some(Failure(_)), _) | (_, _, Some(Failure(_))) =>
         import InitFailure.writes

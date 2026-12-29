@@ -16,10 +16,15 @@
 
 package model
 
-import forms.Postcode
-import play.api.libs.json._
 import address.v2.Country
+import forms.Postcode
+import model.v2.ManualAddressEntryConfig
+import play.api.libs.json.*
 import utils.PostcodeHelper
+
+import java.text.Normalizer
+import java.text.Normalizer.Form
+import scala.util.matching.Regex
 
 case class CountryPicker(countryCode: String)
 object CountryPicker {
@@ -114,6 +119,35 @@ case class ConfirmableAddress(auditRef: String,
 
   def toDescription: String = address.toDescription
 
+  private def normalise(string: String, limit: Int): String = {
+    val specialCharacterConverts =
+      Map('æ' -> "ae", 'Æ' -> "AE", 'œ' -> "oe", 'Œ' -> "OE", 'ß' -> "ss", 'ø' -> "o", 'Ø' -> "O")
+    val normalisedString: String =
+      Normalizer.normalize(string, Form.NFKD)
+        .replaceAll("\\p{M}", "")
+        .trim
+        .foldLeft[String]("")( (str: String, char: Char) =>
+          str + specialCharacterConverts.getOrElse[String](char, char.toString)
+        )
+
+    ("""[a-zA-Z0-9/\\("),.'&:;-]{1}[a-zA-Z0-9/\\("), .'&:;-]{0,"""+limit+"}").r
+      .findAllMatchIn(normalisedString)
+      .take(limit)
+      .mkString
+  }
+
+  def truncateAndNormaliseAddressUsingConstraints(validationConfig: ManualAddressEntryConfig): ConfirmableAddress =
+    val line1 = address.lines.unapply(0).map(normalise(_, validationConfig.line1MaxLength))
+    val line2 = address.lines.unapply(1).map(normalise(_, validationConfig.line2MaxLength))
+    val line3 = address.lines.unapply(2).map(normalise(_, validationConfig.line3MaxLength))
+    val town = address.town.map(normalise(_, validationConfig.townMaxLength))
+    val addressLines = Seq(line1, line2, line3).flatten
+
+    this.copy(address = address.copy(lines = addressLines, town = town))
+
+  def matches(other: ConfirmableAddress): Boolean =
+    this.address.lines.zip(other.address.lines).forall(_ == _) &&
+    this.address.town == other.address.town
 }
 
 case class ConfirmableAddressDetails(
@@ -149,7 +183,7 @@ object CountryFormat {
 }
 
 object ConfirmableAddressDetails {
-  import CountryFormat._
+  import CountryFormat.*
   implicit val confirmableAddressDetailsFormat: OFormat[ConfirmableAddressDetails] =
     Json.format[ConfirmableAddressDetails]
 }
@@ -159,7 +193,7 @@ object ConfirmableAddress {
 }
 
 object ProposedAddress {
-  import CountryFormat._
+  import CountryFormat.*
   implicit val proposedAddressFormat: OFormat[ProposedAddress] = Json.format[ProposedAddress]
 
   def apply(addressId: String, uprn: Option[Long], parentUprn: Option[Long], usrn: Option[Long],

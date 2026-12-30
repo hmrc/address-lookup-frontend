@@ -35,6 +35,7 @@ package views
 import address.v2.Country
 import config.FrontendAppConfig
 import forms.ALFForms._
+import model.Edit
 import model.v2.{JourneyConfigV2, JourneyLabels}
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -125,6 +126,21 @@ class AddressModeEditViewSpec extends ViewSpec {
         option("FR-France", "France"),
         option("AL-Albanian", "Albanian")
       )
+    }
+
+    "show the country as plain text when it is already selected" in {
+      val testPage = address_mode_edit(
+        id = testId,
+        journeyData = fullV2JourneyDataNonUkMode.copy(config = configWithoutLabels, countryCode = Some("FR")),
+        editForm = editForm(isUkMode = false).fill(Edit(None, None, None, None, None, "", "FR")),
+        countries = Seq(Country("FR", "France"), Country("AL", "Albanian")),
+        isWelsh = false,
+        isUKMode = false
+      )
+      val doc: Document = Jsoup.parse(testPage.body)
+
+      doc.getElementById("countryName").text().shouldBe("Country or territory France")
+      doc.getElementById("countryCode").`val`.shouldBe("FR")
     }
 
     "the town field should have autocomplete attribute of address-level1" in {

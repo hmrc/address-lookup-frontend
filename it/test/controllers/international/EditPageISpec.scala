@@ -63,6 +63,7 @@ class EditPageISpec extends IntegrationSpecBase {
         document.getElementById("line3").`val`.shouldBe("Line 3")
         document.getElementById("town").`val`.shouldBe("Telford")
         document.getElementById("postcode").`val`.shouldBe("AB11 1AB")
+        document.getElementById("countryName").text().shouldBe("Country or territory Bermuda")
 
         labelForFieldsMatch(res, idOfFieldExpectedLabelTextForFieldMapping = Map(
           "organisation" -> "Organisation (optional)",
@@ -70,8 +71,7 @@ class EditPageISpec extends IntegrationSpecBase {
           "line2" -> "Address line 2",
           "line3" -> "Address line 3",
           "town" -> "Town or city",
-          "postcode" -> "Postcode (optional)",
-          "countryName" -> "Country or territory"
+          "postcode" -> "Postcode (optional)"
         ))
       }
       
@@ -98,6 +98,7 @@ class EditPageISpec extends IntegrationSpecBase {
         document.getElementById("line3").`val`.shouldBe("Line 3")
         document.getElementById("town").`val`.shouldBe("Telford")
         document.getElementById("postcode").`val`.shouldBe("AB11 1AB")
+        document.getElementById("countryName").text().shouldBe("Country or territory Bermuda")
 
         document.getElementById("organisation").shouldBe(null)
 
@@ -106,8 +107,7 @@ class EditPageISpec extends IntegrationSpecBase {
           "line2" -> "Address line 2",
           "line3" -> "Address line 3",
           "town" -> "Town or city",
-          "postcode" -> "Postcode (optional)",
-          "countryName" -> "Country or territory"
+          "postcode" -> "Postcode (optional)"
         ))
       }
 
@@ -139,14 +139,14 @@ class EditPageISpec extends IntegrationSpecBase {
         document.getElementById("line3").`val`.shouldBe("Line 3")
         document.getElementById("town").`val`.shouldBe("Telford")
         document.getElementById("postcode").`val`.shouldBe("AB11 1AB")
+        document.getElementById("countryName").text().shouldBe("Gwlad neu diriogaeth Bermuda")
 
         labelForFieldsMatch(res, idOfFieldExpectedLabelTextForFieldMapping = Map(
           "line1" -> "Cyfeiriad – llinell 1",
           "line2" -> "Cyfeiriad – llinell 2",
           "line3" -> "Cyfeiriad – llinell 3",
           "town" -> "Tref/dinas",
-          "postcode" -> "Cod post (dewisol)",
-          "countryName" -> "Gwlad neu diriogaeth"
+          "postcode" -> "Cod post (dewisol)"
         ))
       }
 
@@ -236,6 +236,7 @@ class EditPageISpec extends IntegrationSpecBase {
         document.getElementById("line3").`val`.shouldBe("Line 3")
         document.getElementById("town").`val`.shouldBe("Telford")
         document.getElementById("postcode").`val`.shouldBe("AB11 1AB")
+        document.getElementById("countryName").text().shouldBe("International Custom Country Bermuda")
 
         labelForFieldsMatch(res, idOfFieldExpectedLabelTextForFieldMapping = Map(
           "organisation" -> "international-edit-organisationLabel (optional)",
@@ -243,8 +244,7 @@ class EditPageISpec extends IntegrationSpecBase {
           "line2" -> "International Custom Line2",
           "line3" -> "International Custom Line3",
           "town" -> "International Custom Town",
-          "postcode" -> "International Custom Postcode (optional)",
-          "countryName" -> "International Custom Country"
+          "postcode" -> "International Custom Postcode (optional)"
         ))
       }
 
@@ -360,8 +360,7 @@ class EditPageISpec extends IntegrationSpecBase {
         "line2" -> "Address line 2",
         "line3" -> "Address line 3",
         "town" -> "Town or city",
-        "postcode" -> "Postcode (optional)",
-        "countryName" -> "Country or territory"))
+        "postcode" -> "Postcode (optional)"))
     }
 
     "return 400 if all fields are missing and return edit page with welsh text" in {

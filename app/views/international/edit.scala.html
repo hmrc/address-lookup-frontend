@@ -138,13 +138,11 @@
     
     @if(journeyData.countryCode.isDefined) {
     
-        @textInput(Input(value =
-            editForm("countryCode").value.flatMap(c => countryService.find(isWelsh, code = c)).map(_.name),
-            attributes = Map("disabled" -> "disabled"),
-            label = Label(content = HtmlContent(internationalMessage("editPage.countryLabel"))),
-            formGroup = FormGroup(classes = Some("form-field-group")), autocomplete = Some("country"),
-            name = "countryName", id = "countryName",
-            errorMessage = editForm("countryCode").error.map(fe => ErrorMessage(content = HtmlContent(fe.message), visuallyHiddenText = Some(messages("constants.error"))))))
+        <p class="govuk-body" id="countryName">
+            @Html(internationalMessage("editPage.countryLabel"))
+            <br>
+            @editForm("countryCode").value.flatMap(c => countryService.find(isWelsh, code = c)).map(_.name)
+        </p>
     
         <input type="hidden" id="countryCode" name="countryCode" value="@editForm("countryCode").value" />
     } else {
